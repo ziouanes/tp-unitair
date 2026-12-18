@@ -1,236 +1,178 @@
-# TP 3 : Tests boîte blanche – Tests unitaires (JUnit 5)
+# TP 3: White-Box Unit Testing with JUnit 5
 
-Ce projet contient tout le TP (exercices 1 à 5) sous forme de projet **Maven**, exécuté en local.
+Lab coursework on white-box (structural) unit testing in Java. The repository contains every exercise of the lab (exercises 1 to 5) as a multi-module **Maven** project, with the classes under test and their JUnit 5 test suites. The lab statement is included as `TP 3 Test unitaires Boite blanche.pdf`.
 
-**Prérequis :** un JDK 17 ou plus récent et Maven 3.9. Vérifier avec `mvn -v`, qui doit indiquer
-« Java version: 17 » ou plus (pas Java 8).
+## What It Covers
 
----
+- Writing white-box tests that cover every statement, every branch and every loop path (0, 1 and many iterations)
+- Testing boundary values of conditions (`<` versus `<=`)
+- JUnit 5 lifecycle annotations: `@BeforeEach`, `@AfterEach`, `@BeforeAll`, `@AfterAll`
+- Repeated, disabled and parameterized tests (`@RepeatedTest`, `@Disabled`, `@ParameterizedTest`, `@ValueSource`, `@CsvSource`)
+- Performance checks with `@Timeout` and `assertTimeout`
+- Exception testing with `assertThrows`
 
-## 1. Démarrage rapide
+## Tech Stack
 
-Dans un terminal ouvert dans le dossier `tp unitair` :
+- Java 17
+- Maven (multi-module build)
+- JUnit 5.11.4 (Jupiter, managed through the `junit-bom`)
+- Maven Surefire Plugin 3.5.2 (configured to print the tests' `System.out` output in the console)
 
-```bash
-# Compiler et lancer tous les tests (Tp1 + Tp2)
-mvn test
-```
-
-Résultat attendu :
-
-```
-Tp1 ... Tests run: 32, Failures: 0, Errors: 0, Skipped: 0
-Tp2 ... Tests run: 20, Failures: 0, Errors: 0, Skipped: 1
-BUILD SUCCESS
-```
-
-### Commandes utiles
-
-| But | Commande |
-|---|---|
-| Tests de Tp1 uniquement | `mvn test -pl Tp1` |
-| Tests de Tp2 uniquement | `mvn test -pl Tp2` |
-| Une seule classe de test | `mvn test -pl Tp2 -Dtest=CounterTest` |
-| Une seule méthode de test | `mvn test -pl Tp1 -Dtest=GestionListeTest#testRetirerDoublonsListeVide` |
-| Démo de l'erreur `@BeforeAll` (Ex. 4, Q5–6) | voir [section 7](#questions-5-et-6--remplacer-par-beforeall--afterall) |
-
-Dans VS Code (avec l'« Extension Pack for Java »), on peut aussi lancer un test avec l'icône ▶
-à côté de la méthode, ou depuis le panneau **Testing**.
-
----
-
-## 2. Structure du projet
+## Project Structure
 
 ```
-tp unitair/
-├── pom.xml                  # POM parent (JUnit 5.11, Java 17), modules Tp1 et Tp2
-├── Tp1/                     # Exercices 1, 2, 3 et 5
+tp-unitair/
+├── pom.xml                  # Parent POM (JUnit 5.11, Java 17), modules Tp1 and Tp2
+├── TP 3 Test unitaires Boite blanche.pdf
+├── Tp1/                     # Exercises 1, 2, 3 and 5
 │   └── src/
 │       ├── main/java/pack1/   CalculMoyenne, StringUtils, GestionListe, Personne, Calcul
 │       └── test/java/test/    CalculMoyenneTest, StringUtilsTest, GestionListeTest, CalculTest
-└── Tp2/                     # Exercice 4
+└── Tp2/                     # Exercise 4
     ├── src/
     │   ├── main/java/pack1/   Counter
     │   └── test/java/test/    CounterTest, CounterRepeatedTest, CounterDisabledTest,
     │                          CounterParameterizedTest
-    └── exemples-erreur/       CounterTestBeforeAll.java (volontairement hors du build)
+    └── exemples-erreur/       CounterTestBeforeAll.java (intentionally kept out of the build)
 ```
 
-Les packages `pack1` (code) et `test` (tests) demandés dans le sujet sont respectés.
-Maven remplace Eclipse : `src/main/java` = code de production, `src/test/java` = tests.
+The `pack1` (production code) and `test` (tests) packages required by the lab statement are kept. Maven replaces the Eclipse setup: `src/main/java` holds the production code and `src/test/java` holds the tests.
 
----
+## Getting Started
 
-## 3. Rappel : le test boîte blanche
+### Prerequisites
 
-Un test **boîte blanche** (structurel) s'écrit **en lisant le code source**. On choisit les cas
-de test pour couvrir :
+- JDK 17 or newer
+- Maven 3.9
 
-- **chaque instruction** (couverture des instructions),
-- **chaque branche** de chaque `if` : vrai et faux (couverture des branches),
-- **chaque chemin** dans les boucles : 0 tour, 1 tour, plusieurs tours,
-- les **valeurs limites** des conditions (`<` contre `<=`).
+Check your setup with `mvn -v`; it must report Java 17 or newer (not Java 8).
 
-À l'inverse, le test **boîte noire** ne regarde que la spécification (entrées et sorties).
+### Run the tests
 
----
+From the project root:
 
-## 4. Exercice 1 : `CalculMoyenne`
+```bash
+# Compile and run all tests (Tp1 + Tp2)
+mvn test
+```
+
+### Useful commands
+
+| Goal | Command |
+|---|---|
+| Run the Tp1 tests only | `mvn test -pl Tp1` |
+| Run the Tp2 tests only | `mvn test -pl Tp2` |
+| Run a single test class | `mvn test -pl Tp2 -Dtest=CounterTest` |
+| Run a single test method | `mvn test -pl Tp1 -Dtest=GestionListeTest#testRetirerDoublonsListeVide` |
+
+In VS Code (with the Extension Pack for Java) you can also run a test from the run icon next to the method or from the **Testing** panel.
+
+## Reminder: White-Box Testing
+
+A **white-box** (structural) test is written **by reading the source code**. Test cases are chosen to cover:
+
+- **every statement** (statement coverage),
+- **every branch** of every `if`, both true and false (branch coverage),
+- **every path** through loops: 0 iterations, 1 iteration, several iterations,
+- the **boundary values** of conditions (`<` versus `<=`).
+
+A **black-box** test, by contrast, only looks at the specification (inputs and outputs).
+
+## Exercise 1: `CalculMoyenne`
 
 ```java
-if (liste == null || liste.size() == 0) return 0;   // branche A
-for (int nombre : liste) somme += nombre;            // boucle
+if (liste == null || liste.size() == 0) return 0;   // branch A
+for (int nombre : liste) somme += nombre;            // loop
 return (double) somme / liste.size();
 ```
 
-| Test | Chemin couvert | Attendu |
+| Test | Path covered | Expected |
 |---|---|---|
-| `testCalculeMoyenneVrai` : [10, 20, 30] | condition fausse, boucle sur plusieurs tours | 20 |
-| `testCalculeMoyenneListVide` : [] | `liste.size()==0` vrai, branche A | 0 |
-| `testCalculeMoyenneListNull` : null | `liste == null` vrai (court-circuit du `\|\|`), branche A | 0 |
-| `testCalculeMoyenneElementUnique` : [42] | boucle sur 1 seul tour | 42 |
-| `testCalculeMoyennePerformance` : 1..2000 | performance, `assertTimeout(100 ms)` | 1000.5 |
+| `testCalculeMoyenneVrai`: [10, 20, 30] | condition false, loop runs several times | 20 |
+| `testCalculeMoyenneListVide`: [] | `liste.size()==0` true, branch A | 0 |
+| `testCalculeMoyenneListNull`: null | `liste == null` true (short-circuit of `\|\|`), branch A | 0 |
+| `testCalculeMoyenneElementUnique`: [42] | loop runs exactly once | 42 |
+| `testCalculeMoyennePerformance`: 1..2000 | performance, `assertTimeout(100 ms)` | 1000.5 |
 
-Les tests null et vide couvrent les **deux opérandes** du `||`. Le test null vérifie aussi
-qu'il n'y a pas de `NullPointerException`.
+The null and empty tests cover **both operands** of the `||`. The null test also checks that no `NullPointerException` is thrown.
 
----
+## Exercise 2: `StringUtils.reverseString`
 
-## 5. Exercice 2 : `StringUtils.reverseString`
+The four cases live in **a single method** `test()`, as required by the lab:
 
-Les 4 cas sont dans **une seule méthode** `test()`, comme demandé :
-
-| Cas | Entrée | Attendu | Couverture de la boucle `for` |
+| Case | Input | Expected | `for` loop coverage |
 |---|---|---|---|
-| 1 | `"Hello"` | `"olleH"` | plusieurs tours |
-| 2 | `""` | `""` | **0 tour** (`i = -1`, la condition est fausse dès le départ) |
-| 3 | `"a"` | `"a"` | **1 tour** |
-| 4 | `"*&?! @#$"` | `"$#@ !?&*"` | caractères spéciaux et espace |
+| 1 | `"Hello"` | `"olleH"` | several iterations |
+| 2 | `""` | `""` | **0 iterations** (`i = -1`, the condition is false from the start) |
+| 3 | `"a"` | `"a"` | **1 iteration** |
+| 4 | `"*&?! @#$"` | `"$#@ !?&*"` | special characters and a space |
 
-> Remarque : avec `null`, la méthode lève une `NullPointerException` (`input.length()`).
-> Le sujet ne le demande pas, mais un test boîte blanche révèle ce chemin non géré.
+Note: with `null`, the method throws a `NullPointerException` (`input.length()`). The lab does not ask for it, but a white-box review reveals this unhandled path.
 
-Inconvénient d'une seule méthode : si le cas 1 échoue, les cas 2 à 4 ne sont pas exécutés.
-`assertAll(...)` ou des méthodes séparées évitent ce problème.
+Drawback of a single method: if case 1 fails, cases 2 to 4 are not executed. `assertAll(...)` or separate methods avoid this problem.
 
----
+## Exercise 3: `GestionListe.retirerDoublons`
 
-## 6. Exercice 3 : `GestionListe.retirerDoublons`
-
-| Test | Entrée | Attendu |
+| Test | Input | Expected |
 |---|---|---|
 | `testRetirerDoublonsCasDeBase` | [1, 2, 2, 3, 1, 4, 4, 4] | [1, 2, 3, 4] |
-| `testRetirerDoublonsListeVide` | [] | [] (aucune boucle exécutée) |
-| `testRetirerDoublonsSansDoublons` | [5, 3, 8, 1] | inchangée (le `if` n'est jamais vrai) |
-| `testRetirerDoublonsPerformance` | 10 000 éléments (`i % 1000`) | 1000 éléments, en moins de 1000 ms |
+| `testRetirerDoublonsListeVide` | [] | [] (no loop is executed) |
+| `testRetirerDoublonsSansDoublons` | [5, 3, 8, 1] | unchanged (the `if` is never true) |
+| `testRetirerDoublonsPerformance` | 10,000 elements (`i % 1000`) | 1000 elements, in under 1000 ms |
 
-- Le cas de base contient des doublons **consécutifs** (`4, 4, 4`). Il vérifie que le `j--`
-  après `remove(j)` fonctionne : sans lui, un élément serait sauté.
-- **Attention :** l'unité par défaut de `@Timeout` est la **seconde**. Le `@Timeout(1000)` du sujet
-  autorise donc 1000 s (≈ 16 min), pas 1 s. Le projet utilise
-  `@Timeout(value = 1000, unit = TimeUnit.MILLISECONDS)` pour une vraie limite d'une seconde.
-- Le `System.out.println` du sujet a été retiré : il afficherait 10 000 lignes et ralentirait le test.
-- L'algorithme est en **O(n²)** (double boucle et `remove` qui décale les éléments).
-  Un `LinkedHashSet` ferait la même chose en O(n).
+- The base case contains **consecutive** duplicates (`4, 4, 4`). It checks that the `j--` after `remove(j)` works: without it, an element would be skipped.
+- **Warning:** the default unit of `@Timeout` is the **second**. The `@Timeout(1000)` from the lab statement therefore allows 1000 s (about 16 minutes), not 1 s. The project uses `@Timeout(value = 1000, unit = TimeUnit.MILLISECONDS)` for a real one-second limit.
+- The `System.out.println` from the lab statement was removed: it would print 10,000 lines and slow the test down.
+- The algorithm is **O(n²)** (nested loops, and `remove` shifts the elements). A `LinkedHashSet` would do the same job in O(n).
 
----
+## Exercise 4: `Counter` (module Tp2)
 
-## 7. Exercice 4 : `Counter` (module Tp2)
+`Counter` exposes `increment()`, `decrement()`, `increment(int)`, `decrement(int)` and `getCount()`.
 
-### Question 4 : `@BeforeEach` / `@AfterEach` (`CounterTest`)
+### Question 4: lifecycle annotations (`CounterTest`)
 
-Console obtenue :
+- `@BeforeEach` runs **before each** test and `@AfterEach` runs **after each** test.
+- With `@BeforeEach`, every test gets a **fresh** `Counter` (count = 0), so `testIncrement` gets 1 and `testDecrement` gets -1 whatever the execution order. The tests are **independent**.
+- JUnit 5 also creates a new instance of the test class for every test method (`PER_METHOD` lifecycle).
 
-```
-Initialisation du compteur...
-Nettoyage du compteur...
-Initialisation du compteur...
-Nettoyage du compteur...
-Tests run: 2, Failures: 0
-```
+### Questions 5 and 6: replacing them with `@BeforeAll` / `@AfterAll`
 
-**Explication :**
-- `@BeforeEach` s'exécute **avant chaque** test et `@AfterEach` **après chaque** test.
-- Avec 2 tests, on obtient donc 2 fois le couple « Initialisation / Nettoyage ».
-- Chaque test reçoit un `Counter` **neuf** (count = 0). `testIncrement` obtient donc 1 et
-  `testDecrement` obtient -1, quel que soit l'ordre d'exécution. Les tests sont **indépendants**.
-- JUnit 5 crée aussi une nouvelle instance de la classe de test pour chaque méthode
-  (cycle `PER_METHOD`).
-
-### Questions 5 et 6 : remplacer par `@BeforeAll` / `@AfterAll`
-
-Fichier : `Tp2/exemples-erreur/CounterTestBeforeAll.java`. Pour le lancer :
+File: `Tp2/exemples-erreur/CounterTestBeforeAll.java`. It is kept outside `src/` because it makes JUnit fail on purpose. To run it:
 
 ```bash
 cp Tp2/exemples-erreur/CounterTestBeforeAll.java Tp2/src/test/java/test/
 mvn test -pl Tp2 -Dtest=CounterTestBeforeAll
 
-# Ensuite, retirer le fichier : sinon tous les builds suivants échouent
+# Remove the file afterwards, otherwise every following build fails
 rm Tp2/src/test/java/test/CounterTestBeforeAll.java
 ```
 
-Erreur obtenue (sortie réelle) :
+JUnit reports that a `@BeforeAll` method must be `static` unless the test class is annotated with `@TestInstance(Lifecycle.PER_CLASS)`.
 
-```
-org.junit.platform.commons.JUnitException: @BeforeAll method
-'public void test.CounterTestBeforeAll.setUp()' must be static unless the test class
-is annotated with @TestInstance(Lifecycle.PER_CLASS).
-Tests run: 1, Failures: 0, Errors: 1
-```
+**Explanation:**
 
-**Explication :**
-- `@BeforeAll` / `@AfterAll` s'exécutent **une seule fois** pour toute la classe, avant que
-  JUnit crée une instance de la classe de test.
-- Comme il n'y a pas encore d'objet, la méthode doit être **`static`**.
-- Ici `setUp()` n'est pas static, donc JUnit refuse la classe et **aucun test n'est exécuté**.
+- `@BeforeAll` / `@AfterAll` run **only once** for the whole class, before JUnit creates an instance of the test class.
+- Since there is no object yet, the method must be **`static`**.
+- Here `setUp()` is not static, so JUnit rejects the class and **no test is executed**.
 
-**Deux corrections possibles :**
-1. Déclarer `static void setUp()` / `static void tearDown()` et `static Counter counter`.
-   Le compteur est alors **partagé** entre les tests : après `increment` puis `decrement`, les valeurs
-   ne sont plus 1 et -1 et un des tests échoue selon l'ordre. Les tests ne sont plus indépendants.
-2. Annoter la classe avec `@TestInstance(TestInstance.Lifecycle.PER_CLASS)` : une seule instance
-   pour tous les tests, avec le même problème d'état partagé.
+**Two possible fixes:**
 
-C'est pourquoi `@BeforeEach` est le bon choix pour un objet que les tests modifient.
+1. Declare `static void setUp()` / `static void tearDown()` and a `static Counter counter`. The counter is then **shared** between tests: after `increment` then `decrement`, the values are no longer 1 and -1, and one of the tests fails depending on the order. The tests are no longer independent.
+2. Annotate the class with `@TestInstance(TestInstance.Lifecycle.PER_CLASS)`: a single instance is used for all tests, with the same shared-state problem.
 
-### Question 7 : `@RepeatedTest(2)` (`CounterRepeatedTest`)
+This is why `@BeforeEach` is the right choice for an object that the tests modify.
 
-Console obtenue :
+### Question 7: `@RepeatedTest(2)` (`CounterRepeatedTest`)
 
-```
-WARNING: Possible configuration error: method [...testIncrement()] resulted in multiple
-TestDescriptors [...]. This is typically the result of annotating a method with multiple
-competing annotations such as @Test, @RepeatedTest, ...
-Initialisation du compteur...
-Test Incrémenter
-Nettoyage du compteur...        ← 3 fois au total pour testIncrement
-Initialisation du compteur...
-Test Décrémenter
-Nettoyage du compteur...
-Tests run: 4, Failures: 0
-```
+- `@RepeatedTest(2)` runs `testIncrement` **twice**, and the extra `@Test` on the same method runs it **a third time**, so there are 4 executions in total (3 increments and 1 decrement).
+- JUnit prints a **WARNING** about competing annotations: `@Test` and `@RepeatedTest` should not be placed on the same method, because `@RepeatedTest` is already a test. `@Test` should be removed.
+- `@BeforeEach` / `@AfterEach` run around **each repetition**: the counter starts again from 0 every time and the result is always 1.
 
-**Explication :**
-- `@RepeatedTest(2)` exécute `testIncrement` **2 fois**, et le `@Test` présent en plus l'exécute
-  **une 3e fois**. Il y a donc **4 exécutions** (3 incrémentations et 1 décrémentation).
-- JUnit affiche un **WARNING** : il ne faut pas mettre `@Test` et `@RepeatedTest` sur la même
-  méthode, car `@RepeatedTest` est déjà un test. Il faut retirer `@Test`.
-- `@BeforeEach` / `@AfterEach` s'exécutent autour de **chaque répétition** : le compteur repart à 0
-  à chaque fois et le résultat vaut toujours 1.
+### Part 2, question 1: `@Disabled` (`CounterDisabledTest`)
 
-### Partie 2, question 1 : `@Disabled` (`CounterDisabledTest`)
+`@Disabled` **turns the test off**. JUnit discovers it but does not run it: `@BeforeEach` / `@AfterEach` do not run for it either, and it is reported as **Skipped**. The message passed to `@Disabled("...")` explains why.
 
-Console : seulement les lignes « Test Incrémenter », pas de « Test Décrémenter », et :
-
-```
-Tests run: 4, Failures: 0, Errors: 0, Skipped: 1
-```
-
-**Explication :** `@Disabled` **désactive** le test. JUnit le détecte mais ne l'exécute pas :
-`@BeforeEach` / `@AfterEach` ne tournent pas non plus pour lui, et il est compté comme
-**Skipped (ignoré)**. Le message passé à `@Disabled("...")` explique pourquoi.
-
-### Partie 2, questions 2 et 3 : `increment(int)` / `decrement(int)` avec `@ParameterizedTest`
+### Part 2, questions 2 and 3: `increment(int)` / `decrement(int)` with `@ParameterizedTest`
 
 ```java
 @ParameterizedTest
@@ -241,71 +183,63 @@ void testIncrementNbr(int nbr) {
 }
 ```
 
-`@ValueSource` fournit une liste de valeurs et le test s'exécute **une fois par valeur**
-(5 + 5 = 10 exécutions). On teste ainsi 0, une valeur positive, une grande valeur et une valeur
-négative sans dupliquer le code.
+`@ValueSource` provides a list of values and the test runs **once per value** (5 + 5 = 10 executions). This covers 0, a positive value, a large value and a negative value without duplicating code.
 
----
+## Exercise 5: `Personne` and `Calcul.calculIMC`
 
-## 8. Exercice 5 : `Personne` et `Calcul.calculIMC`
+`Personne(nom, prenom, poids, taille)` has getters, setters and two constructors (empty and full).
 
-`Personne(nom, prenom, poids, taille)` avec getters, setters et deux constructeurs (vide et complet).
+`Calcul.calculIMC(Personne)` computes the BMI as `poids / (taille * taille)` and returns the WHO interpretation:
 
-`Calcul.calculIMC(Personne)` calcule `poids / (taille * taille)` et retourne l'interprétation de l'OMS :
-
-| IMC | Interprétation |
+| BMI | Interpretation |
 |---|---|
-| < 18,5 | Insuffisance pondérale (maigreur) |
-| 18,5 à < 25 | Corpulence normale |
-| 25 à < 30 | Surpoids |
-| 30 à < 35 | Obésité modérée |
-| 35 à < 40 | Obésité sévère |
-| ≥ 40 | Obésité morbide ou massive |
+| < 18.5 | Underweight |
+| 18.5 to < 25 | Normal weight |
+| 25 to < 30 | Overweight |
+| 30 to < 35 | Moderate obesity |
+| 35 to < 40 | Severe obesity |
+| >= 40 | Morbid (massive) obesity |
 
-Choix de conception : `null`, une taille ≤ 0 ou un poids ≤ 0 lèvent une `IllegalArgumentException`.
-Sans cette vérification, une taille de 0 donnerait `Infinity` (division par zéro sur des `double`).
+The method returns the French labels defined as constants in `Calcul` (for example `Corpulence normale` or `Surpoids`).
 
-### Question 3 : scénarios de test boîte blanche
+Design choice: `null`, a height <= 0 or a weight <= 0 throw an `IllegalArgumentException`. Without this check, a height of 0 would return `Infinity` (division by zero on `double` values).
 
-Le code contient **2 vérifications d'erreur** et une chaîne de **6 branches** `if / else if`.
-Les scénarios couvrent chaque branche et chaque borne :
+### Question 3: white-box test scenarios
 
-| # | Scénario | Donnée (taille = 1 m, donc IMC = poids) | Attendu |
+The code contains **2 error checks** and a chain of **6 `if / else if` branches**. The scenarios cover every branch and every boundary:
+
+| # | Scenario | Data (height = 1 m, so BMI = weight) | Expected |
 |---|---|---|---|
-| S1 | Personne `null` | `null` | `IllegalArgumentException` |
-| S2 | Taille = 0 | poids 70, taille 0 | `IllegalArgumentException` |
-| S3 | Taille négative | taille -1.7 | `IllegalArgumentException` |
-| S4 | Poids négatif | poids -5 | `IllegalArgumentException` |
-| S5 | Branche 1 : maigreur | 15 | Maigreur |
-| S6 | Branche 2 : normal | 22 | Normale |
-| S7 | Branche 3 : surpoids | 27 | Surpoids |
-| S8 | Branche 4 : obésité modérée | 32 | Modérée |
-| S9 | Branche 5 : obésité sévère | 37 | Sévère |
-| S10 | Branche 6 (`else`) : morbide | 45 | Morbide |
-| S11 | Bornes : juste sous / sur chaque seuil | 18.49 / 18.5, 24.99 / 25, 29.99 / 30, 34.99 / 35, 39.99 / 40 | catégorie inférieure / supérieure |
-| S12 | Cas réel | 70 kg, 1,75 m (IMC ≈ 22,86) | Normale |
+| S1 | `null` person | `null` | `IllegalArgumentException` |
+| S2 | Height = 0 | weight 70, height 0 | `IllegalArgumentException` |
+| S3 | Negative height | height -1.7 | `IllegalArgumentException` |
+| S4 | Negative weight | weight -5 | `IllegalArgumentException` |
+| S5 | Branch 1: underweight | 15 | Underweight |
+| S6 | Branch 2: normal | 22 | Normal |
+| S7 | Branch 3: overweight | 27 | Overweight |
+| S8 | Branch 4: moderate obesity | 32 | Moderate |
+| S9 | Branch 5: severe obesity | 37 | Severe |
+| S10 | Branch 6 (`else`): morbid | 45 | Morbid |
+| S11 | Boundaries: just below / at each threshold | 18.49 / 18.5, 24.99 / 25, 29.99 / 30, 34.99 / 35, 39.99 / 40 | lower / upper category |
+| S12 | Real case | 70 kg, 1.75 m (BMI about 22.86) | Normal |
 
-Les **valeurs limites** (S11) servent à détecter une erreur `<` à la place de `<=`.
-Par exemple, IMC = 25 doit donner « Surpoids » et non « Corpulence normale ».
+The **boundary values** (S11) catch a `<` written instead of `<=`. For example, a BMI of exactly 25 must return "Overweight", not "Normal weight".
 
-### Question 4 : implémentation
+### Question 4: implementation
 
-Voir `Tp1/src/test/java/test/CalculTest.java`. On utilise `@ParameterizedTest` + `@CsvSource`
-(paires valeur → résultat attendu) et `assertThrows` pour les erreurs : **22 tests**, tous réussis.
+See `Tp1/src/test/java/test/CalculTest.java`. It uses `@ParameterizedTest` + `@CsvSource` (value and expected result pairs) for the branches and boundaries, and `assertThrows` for the error paths.
 
----
+## JUnit 5 Annotations Used
 
-## 9. Récapitulatif des annotations JUnit 5 utilisées
-
-| Annotation | Rôle |
+| Annotation | Purpose |
 |---|---|
-| `@Test` | Marque une méthode de test |
-| `@BeforeEach` / `@AfterEach` | Avant / après **chaque** test |
-| `@BeforeAll` / `@AfterAll` | Une fois avant / après **tous** les tests (méthode `static`) |
-| `@RepeatedTest(n)` | Répète le test n fois |
-| `@Disabled` | Désactive un test (compté comme Skipped) |
-| `@ParameterizedTest` | Test exécuté pour plusieurs jeux de données |
-| `@ValueSource` | Fournit une liste de valeurs simples |
-| `@CsvSource` | Fournit des lignes de plusieurs valeurs (entrée, attendu) |
-| `@Timeout` | Échoue si le test dépasse la durée |
-| `assertEquals`, `assertTrue`, `assertThrows`, `assertTimeout` | Vérifications |
+| `@Test` | Marks a test method |
+| `@BeforeEach` / `@AfterEach` | Runs before / after **each** test |
+| `@BeforeAll` / `@AfterAll` | Runs once before / after **all** tests (`static` method) |
+| `@RepeatedTest(n)` | Repeats the test n times |
+| `@Disabled` | Disables a test (reported as Skipped) |
+| `@ParameterizedTest` | Runs a test for several data sets |
+| `@ValueSource` | Provides a list of simple values |
+| `@CsvSource` | Provides rows of several values (input, expected) |
+| `@Timeout` | Fails if the test exceeds the given duration |
+| `assertEquals`, `assertTrue`, `assertThrows`, `assertTimeout` | Assertions |
